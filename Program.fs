@@ -152,6 +152,7 @@ and Select(
         |> List.filter (fun s -> not (String.IsNullOrWhiteSpace s))
         |> String.concat " "
 
+//WITH TABLE & COLUMN ALIASES
 type UserModel() =
     inherit Model("u")
 
@@ -165,25 +166,63 @@ type OrderModel() =
 let users = UserModel()
 let orders = OrderModel()
 
-let query =
+let query_with_aliases =
     users
         .Select([
-            Column(users, "Id")
-            Column(users, "Name")
-            Column(orders, "Total")
+            Column(users, "Id", "user_id")
+            Column(users, "Name", "user_name")
+            Column(orders, "Total", "order_total")
         ])
         .InnerJoin(
             orders,
-            "u.Id = o.UserId"
+            "user_id = o.UserId"
         )
         .Where(
             And [
-                Expr "u.Id = 1"
+                Expr "user_id = 1"
                 Or [
-                    Expr "o.Total > 100"
-                    Expr "o.Total = 0"
+                    Expr "order_total > 100"
+                    Expr "order_total = 0"
                 ]
             ]
         )
 
-printfn "%s" query.Query
+printfn "%s" query_with_aliases.Query
+
+
+//WITHOUT TABLE & COLUMN ALIASES
+type UserModel2() =
+    inherit Model("users")
+
+    override _.TableName = "Users"
+
+type OrderModel2() =
+    inherit Model("orders")
+
+    override _.TableName = "Orders"
+
+let users2 = UserModel2()
+let orders2 = OrderModel2()
+
+let query_without_aliases =
+    users2
+        .Select([
+            Column(users2, "Id")
+            Column(users2, "Name")
+            Column(orders2, "Total")
+        ])
+        .InnerJoin(
+            orders2,
+            "users.Id = orders.UserId"
+        )
+        .Where(
+            And [
+                Expr "users.Id = 1"
+                Or [
+                    Expr "orders.Total > 100"
+                    Expr "orders.Total = 0"
+                ]
+            ]
+        )
+
+printfn "%s" query_without_aliases.Query
